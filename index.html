@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>猫咪主题信件展示</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* 基础与色彩变量 (支持明暗模式) */
+        :root {
+            --primary-color: #FF9E6D; /* 暖橙色 - 主色 */
+            --secondary-color: #FFD166; /* 柔和黄色 - 辅色 */
+            --accent-color: #98C1D9; /* 柔和蓝色 - 点缀色 */
+            --accent-color-2: #FF6B6B; /* 柔和红色 - 点缀色 */
+            --success-color: #4CAF50; /* 成功绿色 */
+            --error-color: #FF5252; /* 错误红色 */
+            --bg-light: linear-gradient(135deg, #FFF9F0 0%, #E9DFD0 100%);
+            --bg-dark: linear-gradient(135deg, #2a2a3a 0%, #1a1a2a 100%);
+            --envelope-light: rgba(255, 255, 255, 0.92);
+            --envelope-dark: rgba(50, 50, 65, 0.92);
+            --text-light: #5a5a5a;
+            --text-dark: #E0E0E0;
+            --glass-border-light: rgba(255, 255, 255, 0.3);
+            --glass-border-dark: rgba(255, 255, 255, 0.1);
+            --transition-smooth: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial Rounded MT Bold', 'Helvetica Rounded', Arial, sans-serif;
+        }
+        
+        /* 1. 引入 Google Fonts 上的行楷字体 */
+        @import url('https://fonts.googleapis.com/css2?family=ZCOOL+XiaoWei&display=swap');
+
+        body {
+            background: var(--bg-light);
+            min-height: 100vh;
+            overflow-x: hidden;
+            color: var(--text-light);
+            transition: var(--transition-smooth);
+        }
+        
+        /* 暗色模式样式 */
+        body.dark-mode {
+            background: var(--bg-dark);
+            color: var(--text-dark);
+        }
+        .dark-mode .letter-container,
+        .dark-mode .envelope {
+            background-color: var(--envelope-dark);
+            border-color: #444;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        }
+        .dark-mode .envelope-flap { background: #666; border-color: #555; }
+        .dark-mode .envelope-bottom { background: #555; }
+        .dark-mode .envelope-inside { background: rgba(40, 40, 55, 0.95); }
+        .dark-mode .instruction { color: #aaa; }
+        .dark-mode .envelope-title { color: #f0f0f0; }
+        .dark-mode .envelope-subtitle { color: #ccc; }
+        
+        /* 樱花粒子容器 */
+        #sakura-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+        
+        .sakura {
+            position: absolute;
+            background-color: #ffb7c5;
+            border-radius: 50% 0 50% 50%;
+            opacity: 0.7;
+            animation: fall linear infinite;
+        }
+        
+        @keyframes fall {
+            to {
+                transform: translateY(100vh) rotate(360deg);
+            }
+        }
+        
+        /* 暗色模式切换按钮 */
+        .theme-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 44px;
+            height: 44px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            z-index: 100;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            transition: var(--transition-smooth);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .theme-toggle:hover { 
+            transform: scale(1.1) rotate(30deg); 
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+        }
+        
+        /* 密码输入模态框 */
+        .password-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+        
+        .password-modal.active {
+            display: flex;
+        }
+        
+        .password-box {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border-radius: 20px;
+            padding: 40px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            text-align: center;
+            transform: translateY(20px);
+            opacity: 0;
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .dark-mode .password-box {
+            background: rgba(40, 40, 55, 0.95);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .password-box.active {
+            transform: translateY(0);
+            opacity: 1;
+        }
+        
+        .password-title {
+            color: var(--primary-color);
+            font-size: 2rem;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        .password-subtitle {
+            color: var(--text-light);
+            margin-bottom: 30px;
+            font-size: 1.1rem;
+        }
+        
+        .dark-mode .password-subtitle {
+            color: var(--text-dark);
+        }
+        
+        .password-input-container {
+            position: relative;
+            margin-bottom: 25px;
+        }
+        
+        .password-input {
+            width: 100%;
+            padding: 18px 20px;
+            font-size: 1.2rem;
+            border: 2px solid #ddd;
+            border-radius: 15px;
+            background: rgba(255, 255, 255, 0.9);
+            transition: var(--transition-smooth);
+            text-align: center;
+            letter-spacing: 3px;
+            font-weight: bold;
+        }
+        
+        .dark-mode .password-input {
+            background: rgba(60, 60, 75, 0.9);
+            border-color: #555;
+            color: var(--text-dark);
+        }
+        
+        .password-input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(255, 158, 109, 0.2);
+        }
+        
+        .password-input.correct {
+            border-color: var(--success-color);
+            background-color: rgba(76, 175, 80, 0.1);
+        }
+        
+        .password-input.wrong {
+            border-color: var(--error-color);
+            background-color: rgba(255, 82, 82, 0.1);
+            animation: shake 0.5s;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+            20%, 40%, 60%, 80% { transform: translateX(5px); }
+        }
+        
+        .password-hint {
+            font-size: 0.9rem;
+            color: #888;
+            margin-top: 10px;
+            font-style: italic;
+        }
+        
+        .dark-mode .password-hint {
+            color: #aaa;
+        }
+        
+        .password-error {
+            color: var(--error-color);
+            font-size: 0.9rem;
+            margin-top: 10px;
+            height: 20px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .password-error.show {
+            opacity: 1;
+        }
+        
+        .password-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .password-btn {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+        }
+        
+        .password-submit {
+            background: linear-gradient(135deg, var(--primary-color), #ff7b4a);
+            color: white;
+            box-shadow: 0 5px 15px rgba(255, 158, 109, 0.3);
+        }
+        
+        .password-submit:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(255, 158, 109, 0.4);
+        }
+        
+        .password-cancel {
+            background: rgba(200, 200, 200, 0.3);
+            color: var(--text-light);
+        }
+        
+        .dark-mode .password-cancel {
+            background: rgba(100, 100, 120, 0.3);
+            color: var(--text-dark);
+        }
+        
+        .password-cancel:hover {
+            background: rgba(200, 200, 200, 0.5);
+        }
+        
+        .dark-mode .password-cancel:hover {
+            background: rgba(100, 100, 120, 0.5);
+        }
+        
+        /* 信封页面 */
+        #envelope-page {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            transition: opacity 0.8s ease;
+        }
+        
+        .envelope-container {
+            position: relative;
+            width: 420px;
+            height: 300px;
+            margin-bottom: 50px;
+            perspective: 1200px;
+        }
+        
+        /* 信封样式 - 应用玻璃态效果 */
+        .envelope {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(255, 150, 100, 0.15),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.6);
+            cursor: pointer;
+            transition: transform 0.3s ease;
+            transform-style: preserve-3d;
+            overflow: hidden;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .envelope:hover {
+            transform: translateY(-8px);
+        }
+        
+        /* 信封主体 - 矩形部分 */
+        .envelope-body {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            border-radius: 15px;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            text-align: center;
+            transform: translateZ(0);
+        }
+        
+        /* 正三角形翻盖 - 位于信封上方 */
+        .envelope-flap {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: #ffd166;
+            clip-path: polygon(0% 0%, 100% 0%, 50% 50%);
+            border-radius: 15px 15px 0 0;
+            z-index: 2;
+            transform-origin: top;
+            transition: transform 1.2s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+            transform: rotateX(0deg);
+            box-shadow: 0 -5px 20px rgba(0, 0, 0, 0.1);
+            border: 2px solid #ffc145;
+        }
+        
+        /* 信封底部装饰边 */
+        .envelope-bottom {
+            position: absolute;
+            width: 100%;
+            height: 20px;
+            background: #ffd166;
+            bottom: 0;
+            border-radius: 0 0 15px 15px;
+            z-index: 1;
+        }
+        
+        /* 信封内部 - 信纸 */
+        .envelope-inside {
+            position: absolute;
+            width: 90%;
+            height: 85%;
+            background: white;
+            left: 5%;
+            bottom: 5%;
+            border-radius: 8px;
+            z-index: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            transform: translateY(0);
+            transition: transform 0.8s ease 0.3s;
+            border: 1px solid #f0f0f0;
+        }
+        
+        /* 猫咪按钮 - 增强微动效 */
+        .open-btn {
+            position: absolute;
+            top: 40%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, var(--primary-color), #ff7b4a);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 85px;
+            height: 85px;
+            font-size: 32px;
+            cursor: pointer;
+            z-index: 4;
+            box-shadow: 0 8px 20px rgba(255, 107, 107, 0.4),
+                        0 0 0 0 rgba(255, 107, 107, 0.5);
+            transition: var(--transition-smooth);
+            animation: gentlePulse 3s infinite;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .open-btn:hover {
+            background: linear-gradient(135deg, #ff7b4a, #ff6b6b);
+            transform: translate(-50%, -50%) scale(1.15) rotate(5deg);
+            box-shadow: 0 12px 25px rgba(255, 107, 107, 0.6),
+                        0 0 0 10px rgba(255, 107, 107, 0);
+        }
+        
+        .envelope-title {
+            color: #5a5a5a;
+            font-size: 2.2rem;
+            margin-top: 120px;
+            margin-bottom: 10px;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1);
+            transition: opacity 0.5s ease;
+            font-weight: bold;
+        }
+        
+        .envelope-subtitle {
+            color: #888;
+            font-size: 1.3rem;
+            transition: opacity 0.5s ease;
+            margin-top: 5px;
+        }
+        
+        .letter-preview {
+            color: #666;
+            font-size: 1.1rem;
+            margin-top: 15px;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.8s ease 0.8s;
+            text-align: left;
+            max-height: 0;
+            overflow: hidden;
+            padding: 0 10px;
+        }
+        
+        .instruction {
+            color: #666;
+            margin-top: 30px;
+            text-align: center;
+            font-size: 1.3rem;
+            animation: pulse 2s infinite;
+            transition: opacity 0.5s ease;
+            font-weight: bold;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 0.7; }
+            50% { opacity: 1; }
+            100% { opacity: 0.7; }
+        }
+        
+        /* 新的动画关键帧 */
+        @keyframes gentlePulse {
+            0%, 100% { 
+                box-shadow: 0 8px 20px rgba(255, 107, 107, 0.4), 
+                            0 0 0 0 rgba(255, 107, 107, 0.4); 
+            }
+            50% { 
+                box-shadow: 0 8px 20px rgba(255, 107, 107, 0.6), 
+                            0 0 0 5px rgba(255, 107, 107, 0); 
+            }
+        }
+        
+        @keyframes letterRise {
+            from { 
+                opacity: 0; 
+                transform: translateY(40px) scale(0.95); 
+            }
+            to { 
+                opacity: 1; 
+                transform: translateY(0) scale(1); 
+            }
+        }
+        
+        /* 信封打开后的状态 */
+        .envelope.open .open-btn {
+            opacity: 0;
+            visibility: hidden;
+        }
+        
+        .envelope.open .envelope-flap {
+            transform: rotateX(-180deg);
+        }
+        
+        .envelope.open .envelope-inside {
+            transform: translateY(-30px);
+        }
+        
+        .envelope.open .envelope-title,
+        .envelope.open .envelope-subtitle {
+            opacity: 0;
+        }
+        
+        .envelope.open .letter-preview {
+            opacity: 1;
+            transform: translateY(0);
+            max-height: 240px;
+        }
+        
+        /* 信件页面 */
+        #letter-page {
+            display: none;
+            padding: 20px;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            z-index: 5;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            color: #ff6b6b;
+            font-size: 2.8rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 0px rgba(255, 107, 107, 0.2);
+            animation: gentlePulse 4s infinite;
+        }
+        
+        .header p {
+            color: #5a5a5a;
+            font-size: 1.2rem;
+        }
+        
+        .dark-mode .header h1 {
+            color: #ff9e6d;
+            text-shadow: 2px 2px 0px rgba(255, 158, 109, 0.2);
+        }
+        
+        .dark-mode .header p {
+            color: #ccc;
+        }
+        
+        .letter-container {
+            background-color: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            width: 90%;
+            max-width: 800px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.6);
+            padding: 30px;
+            position: relative;
+            margin-bottom: 40px;
+            border: 8px solid #ffd166;
+            animation: letterRise 0.8s ease-out 0.3s both;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .letter-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 2px dashed #ffd166;
+            padding-bottom: 15px;
+        }
+        
+        .sender-info h2 {
+            color: #118ab2;
+            font-size: 1.8rem;
+        }
+        
+        .dark-mode .sender-info h2 {
+            color: #6bc5e8;
+        }
+        
+        .date {
+            color: #5a5a5a;
+            font-size: 1.1rem;
+        }
+        
+        .dark-mode .date {
+            color: #aaa;
+        }
+        
+        .letter-content {
+            line-height: 1.8;
+            color: #333;
+            font-size: 1.1rem;
+        }
+        
+        .dark-mode .letter-content {
+            color: #e0e0e0;
+        }
+        
+        .letter-footer {
+            margin-top: 30px;
+            text-align: right;
+            font-style: italic;
+            color: #5a5a5a;
+        }
+        
+        .dark-mode .letter-footer {
+            color: #aaa;
+        }
+        
+        .cat-stickers {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+        }
+        
+        .cat {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            background-size: contain;
+            background-repeat: no-repeat;
+            opacity: 0.8;
+            transition: transform 0.5s ease;
+        }
+        
+        .cat:hover {
+            transform: scale(1.1) rotate(5deg);
+        }
+        
+        .cat-1 {
+            top: -30px;
+            left: -20px;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M50,15 C65,15 75,25 75,40 C75,55 65,65 50,65 C35,65 25,55 25,40 C25,25 35,15 50,15 Z" fill="%23FF9E6D"/><circle cx="40" cy="35" r="5" fill="%23333"/><circle cx="60" cy="35" r="5" fill="%23333"/><path d="M50,45 Q55,50 50,55 Q45,50 50,45 Z" fill="%23FF6B6B"/><path d="M30,20 Q25,10 15,15 Q10,25 20,30" fill="%23FF9E6D"/><path d="M70,20 Q75,10 85,15 Q90,25 80,30" fill="%23FF9E6D"/></svg>');
+            transform: rotate(-15deg);
+        }
+        
+        .cat-2 {
+            bottom: -25px;
+            right: -15px;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M50,15 C65,15 75,25 75,40 C75,55 65,65 50,65 C35,65 25,55 25,40 C25,25 35,15 50,15 Z" fill="%2398C1D9"/><circle cx="40" cy="35" r="5" fill="%23333"/><circle cx="60" cy="35" r="5" fill="%23333"/><path d="M50,45 Q55,50 50,55 Q45,50 50,45 Z" fill="%23FF6B6B"/><path d="M30,20 Q25,10 15,15 Q10,25 20,30" fill="%2398C1D9"/><path d="M70,20 Q75,10 85,15 Q90,25 80,30" fill="%2398C1D9"/></svg>');
+            transform: rotate(10deg);
+        }
+        
+        .cat-3 {
+            top: 50%;
+            left: -35px;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M50,15 C65,15 75,25 75,40 C75,55 65,65 50,65 C35,65 25,55 25,40 C25,25 35,15 50,15 Z" fill="%23FFD166"/><circle cx="40" cy="35" r="5" fill="%23333"/><circle cx="60" cy="35" r="5" fill="%23333"/><path d="M50,45 Q55,50 50,55 Q45,50 50,45 Z" fill="%23FF6B6B"/><path d="M30,20 Q25,10 15,15 Q10,25 20,30" fill="%23FFD166"/><path d="M70,20 Q75,10 85,15 Q90,25 80,30" fill="%23FFD166"/></svg>');
+            transform: rotate(-5deg);
+        }
+        
+        .cat-4 {
+            bottom: 20px;
+            left: 30px;
+            width: 60px;
+            height: 60px;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M50,15 C65,15 75,25 75,40 C75,55 65,65 50,65 C35,65 25,55 25,40 C25,25 35,15 50,15 Z" fill="%23C7B2E9"/><circle cx="40" cy="35" r="5" fill="%23333"/><circle cx="60" cy="35" r="5" fill="%23333"/><path d="M50,45 Q55,50 50,55 Q45,50 50,45 Z" fill="%23FF6B6B"/><path d="M30,20 Q25,10 15,15 Q10,25 20,30" fill="%23C7B2E9"/><path d="M70,20 Q75,10 85,15 Q90,25 80,30" fill="%23C7B2E9"/></svg>');
+            transform: rotate(15deg);
+        }
+        
+        .paw-print {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="30" r="20" fill="%23FF9E6D" opacity="0.7"/><circle cx="30" cy="70" r="15" fill="%23FF9E6D" opacity="0.7"/><circle cx="50" cy="80" r="15" fill="%23FF9E6D" opacity="0.7"/><circle cx="70" cy="70" r="15" fill="%23FF9E6D" opacity="0.7"/></svg>');
+            opacity: 0.5;
+        }
+        
+        .paw-1 {
+            top: 15%;
+            right: 10%;
+        }
+        
+        .paw-2 {
+            bottom: 25%;
+            left: 15%;
+            transform: rotate(45deg);
+        }
+        
+        .back-btn {
+            background: linear-gradient(135deg, var(--accent-color), #7aa8c7);
+            color: white;
+            border: none;
+            border-radius: 30px;
+            padding: 12px 25px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+            animation: btnAppear 1s ease 0.5s both;
+            box-shadow: 0 4px 12px rgba(152, 193, 217, 0.3);
+        }
+        
+        @keyframes btnAppear {
+            0% {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .back-btn:hover {
+            background: linear-gradient(135deg, #7aa8c7, #5d96bb);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(152, 193, 217, 0.4);
+        }
+        
+        @media (max-width: 600px) {
+            .letter-container {
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 2.2rem;
+            }
+            
+            .cat {
+                width: 60px;
+                height: 60px;
+            }
+            
+            .cat-1, .cat-2, .cat-3 {
+                display: none;
+            }
+            
+            .envelope-container {
+                width: 320px;
+                height: 240px;
+            }
+            
+            .envelope-title {
+                margin-top: 100px;
+                font-size: 1.8rem;
+            }
+            
+            .envelope-subtitle {
+                font-size: 1.1rem;
+            }
+            
+            .open-btn {
+                width: 70px;
+                height: 70px;
+                font-size: 28px;
+                top: 35%;
+            }
+            
+            .letter-preview {
+                font-size: 0.9rem;
+            }
+            
+            .instruction {
+                font-size: 1.1rem;
+            }
+            
+            .password-box {
+                padding: 30px 20px;
+                margin: 0 15px;
+            }
+            
+            .password-title {
+                font-size: 1.6rem;
+            }
+            
+            .password-buttons {
+                flex-direction: column;
+            }
+        }
+        
+        @media (max-width: 400px) {
+            .envelope-container {
+                width: 280px;
+                height: 210px;
+            }
+            
+            .envelope-title {
+                margin-top: 90px;
+                font-size: 1.6rem;
+            }
+            
+            .open-btn {
+                width: 65px;
+                height: 65px;
+                font-size: 26px;
+                top: 33%;
+            }
+            
+            .theme-toggle {
+                top: 15px;
+                right: 15px;
+                width: 40px;
+                height: 40px;
+                font-size: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 樱花粒子容器 -->
+    <div id="sakura-container"></div>
+    
+    <!-- 暗色模式切换按钮 -->
+    <button class="theme-toggle" id="themeToggle" title="切换明暗模式">🌙</button>
+    
+    <!-- 密码输入模态框 -->
+    <div class="password-modal" id="passwordModal">
+        <div class="password-box" id="passwordBox">
+            <h2 class="password-title"><i class="fas fa-lock"></i> 解锁信件</h2>
+            <p class="password-subtitle">请输入密码查看</p>
+            
+            <div class="password-input-container">
+                <input type="password" class="password-input" id="passwordInput" placeholder="请输入6位数字密码" maxlength="6" autocomplete="off">
+                <div class="password-error" id="passwordError">密码错误，请重试</div>
+            </div>
+            
+            <p class="password-hint">提示：密码02加生日四位</p>
+            
+            <div class="password-buttons">
+                <button class="password-btn password-cancel" id="passwordCancel">取消</button>
+                <button class="password-btn password-submit" id="passwordSubmit">解锁信件</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 信封页面 -->
+    <div id="envelope-page">
+        <div class="envelope-container">
+            <div class="envelope" id="envelope">
+                <div class="envelope-flap"></div>
+                <div class="envelope-body">
+                    <h3 class="envelope-title">无主题</h3>
+                    <p class="envelope-subtitle">点击中间的爪子按钮打开信封</p>
+                </div>
+                <div class="envelope-bottom"></div>
+                <div class="envelope-inside">
+                    <div class="letter-preview">
+                        <p><strong>亲爱的朋友，</strong></p>
+                        <p>希望这封信找到你时，心想事成万事如意。</p>
+                        <p>愿你的一天充满阳光、温暖和毛茸茸的拥抱！</p>
+                    </div>
+                </div>
+                <button class="open-btn" id="open-envelope-btn">
+                    <i class="fas fa-paw"></i>
+                </button>
+            </div>
+        </div>
+        <p class="instruction" id="instruction">点击中间的爪子按钮打开信封</p>
+    </div>
+    
+    <!-- 信件页面 -->
+    <div id="letter-page">
+        <div class="header">
+            <h1>🐱 无主题 🐱</h1>
+            <p>也无副标题</p>
+        </div>
+        
+        <div class="letter-container">
+            <div class="cat-stickers">
+                <div class="cat cat-1"></div>
+                <div class="cat cat-2"></div>
+                <div class="cat cat-3"></div>
+                <div class="cat cat-4"></div>
+                <div class="paw-print paw-1"></div>
+                <div class="paw-print paw-2"></div>
+            </div>
+            
+            <div class="letter-header">
+                <div class="sender-info">
+                    <h2>敬爱的牟大师</h2>
+                </div>
+                <div class="date">2025年12月27日</div>
+            </div>
+            
+            <div class="letter-content">
+                <p>好久不见</p>
+                <br>
+                <p>
+                    见字如面，首先祝你生日快乐，满足你看电子信的愿望了。我现在养成了拖延的坏习惯，太拖了所以拖到现在。至于这么选的原因呢，是我问了一个学文科的弟弟，他推荐了一下什么迪士尼联动哈哈哈哈哈，我觉得女孩子可能会喜欢吧。年龄大了之后真的在逐渐变笨，虽然我觉得有不健康生活的原因。再一个不怎么看书学习了，当语言的边界被压缩之时，人的理解能力表达能力自然会受限。我之前看完了百年孤独，感觉到非常震撼（因为小时候看不懂嘻嘻)。我的感想就是人类从历史这种学到的唯一教训，就是没有学会历史任何教训。百年孤独的意思是说人们一直在重复着祖辈做过的事情，所以历史总是在重演，掠夺王朝更替战争等等，所以造成了人类的永恒的孤独。哥伦布发现了拉丁美洲之后，即使后面的殖民者有着先进的科技，但是却不是去帮助落后种族，而是掠夺殖民，人们总是重复着这样的事情。其实哥伦布并不是第一个发现拉丁美洲的人，这个说法的来源是臭名昭著的欧洲中心论。以欧洲的视角发展的文化，我们不需要全部认同，悲哀的是我们的历史书也是这样写的，把这作为历史的分割点，所以我之前看到名著推荐时有人把《人类群星闪耀时》归为第二梯队，因为开篇便是讲的掠夺印第安人。所以哥伦布对于欧洲来说是英雄，可是对于当地的原住民来说，哥伦布到达过后，直接把当地有几千年的文明抹杀殆尽。历史是由胜利者书写的。是留活下来的这些欧洲人书写的。哥伦布本来是想找印度人殖民。拉丁美洲自然条件比较丰富，热带雨林水资源等等。但他们有个缺点，就是铁矿不多，因为铁矿不多意味着无法进入现代工业社会，他们都还在用着木质盾牌。铁矿不多没有工业革命自然没有现代的东西。所以他们比较落后。哥伦布发现了这里过后，于是就带来了一大批殖民者，因为在他们这里金银很多。他们不明白金银的价值。百年孤独讲的就是拉丁美洲的几百年血泪史。拉丁美洲最初没有名字，他的名字是由三个殖民国家取得。西班牙、葡萄牙，英国，这三个国家同属拉丁语系，所以才把它叫做拉丁美洲。意思是我掠夺了你，我还要把这个屈辱印在你的头上，给你取我的名字。印第安原住民也是因为哥伦布最初想找印度殖民，发现不是所以取名印第安，自从哥伦布到后，几年时间7000万人到300万人。我曾经与室友讨论过一个问题。假设很久以前只有两对人，但是只有能养一队人的资源。那么为了活下来，卑鄙阴险的那一队会杀掉正义善良的那一队。根据达尔文自然选择定律，于是卑鄙阴险的基因传下来了，一代接着一代。那么是否只有狡猾卑鄙的人才能活到最后呢，室友表示部分赞同。给出的例子是尼安德特人。人类的祖先是智人，尼安德特人身材高大并且更聪明。但是有个致命的缺点，就是喜欢单独行动。而智人都是成群行动，于是智人报团将尼安德特人抹杀殆尽，成就了现在的人类。而百年孤独再一次印证了这个观点，因为历史是由胜利者书写的，所以被屠杀的印第安人不会站出来发声。反而带去苦难的葡萄牙西班牙英国美国活到了现在。印第安人被屠杀殆尽的深重的苦难，印第安个人的孤独，布恩迪亚家族的孤独，一个悲惨民族的孤独，乃至全人类重复着祖先悲剧的孤独。我感到震撼不只是主题的宏大，布恩迪亚家族象征着拉丁美洲的原住民，通过了家族的兴衰来描绘拉丁美洲的兴衰。我还对作者描写的笔触感到震撼，魔幻现实主义果然。比如有一个例子就是。他说，就是外来侵略者的到来，然后给他们带全镇都带去了失眠症。什么是失眠？失眠就是说他们逐渐忘记了自己本来的历史文化。如果一个日本人从小从婴儿开始给我们教育，我们就教育他是中国人，当全日本都这样认为的时候，那么日本就是中国的一个省。当原住民接受这种外来文化侵略过后，他们就逐渐开始忘记了自己的历史以及文化，所以这是失眠。许多这样的比喻非常魔幻，但是却十分贴切，满足了人的想象力而感到震撼。还是之前那个极端的例子两对人，但是只有一份资源的话，那么自然而然你拿下那份资源也等于另一对人拿不到资源可能面临死亡，即使不是你亲手去做的这件事情，那么我们生活中鄙视的到底是哪一种情况呢？我们鄙视应该是某种粗暴的行径或者天生坏蛋。人们锐意进取或许是没有错的，但是其实是间接的干掉了另外一种人的另外一种可能性。李世民杀害自己兄弟娶嫂子但是也是大唐盛世，刘邦被项羽追逃的时候将妻儿踢下马车以减轻重量，成吉思汗年少时就杀掉了自己的亲弟弟。或许要成大事的人都有点铁血手段吧。我完全没下这样的决心，如果前路是这样那么我宁愿不往上走，所以对我这样的人，回到之前两队人的例子，我像是那种甚至会主动让出资源的人，所以对我而言英勇的阵亡在战场上可能反而更好，至少留下了好名声哈哈哈哈哈，不过也没这样的机会。我也摸不清楚自己了，或许是圣母。因为平时涉及到竞争，其实我有一种逃避心理，因我不想与别人争。但是我现在到了这一步也没办法了，我或许也会成为几百年苦难的印第安人。年少怎可如此厌世自轻，哈哈哈哈哈早熟的孩子往往晚熟。再加上读了大学知道大学什么情况，就是前几天我们讨论的就算是研究生也是一样，所以对这样的情况我有些微微失落。所以当我之前问你是否知道佩雷尔曼时，为人间还有如此之人而感到振奋。独自解决了千禧年七大难题庞加莱猜想，小说这么写都会被骂太狂了。但是他却拒绝领取菲尔茨奖，即使都要给他送到家里来颁奖。他说我早已应有尽有。28岁却还像乞丐一样获取一些简单的食物穿着破旧。其实还有个小插曲，当时他证明之后全世界竟然没看懂证明。丘成桐先生的学生最先验证完毕并且详细的解释发表了一篇论文，想蹭成果。后面被全世界抵制了出来作罢。很多人说邱先生是学阀就是这么来的。所以或许纯粹的高尚就像纯粹的共产主义一样是完全不可得，就算是我现在没有干坏事，但是只是活着也是享受了工农阶级的劳动或者牺牲带来的便利。我是一个比较需要动机的人。从小老师好那么哪一科我就学的很好。所以大学的环境我也没有很有动力吧，不过主要还是自己的原因吧，怪自己懒以及没有天赋。本来初版我以下是写了一堆反面例子的，不过我在这里进行删除，避免太过悲观。我觉得我在大学学会的唯一的知识就是理解规则，遵守规则，利用规则。利用规则去完成你想完成的任何事，不择手段是豪杰，不改初心真英雄，只要你的初衷是好的我觉得都大胆做吧。很多时候你想唯心往往唯不了物，唯物的时候往往唯不了心，就看个人选择是要结局正确还是内心舒坦了，两全其美可能是极小概率的运气。我也偶尔看看余华老师暖暖尸体了哈哈哈哈哈哈。说到余华老师，他25岁小有成就大家都去追一个漂亮女生，他也去了，于是成为了他的妻子。但是却北上求学31岁遇到知己离婚再婚。哈哈哈哈看你站什么立场去理解这个问题了。所以人其实蛮复杂，大家或许都有些两面性或多或少。任何阶段，我的建议是利用规则做出对自己最有利的决断，就连武汉大学都论文这样，其实之前协和那个院长叔叔的孩子都两篇论文在北大哲学系任教，别说下面的学校了。既然规则是这样那就利用规则吧，即使可能需要微微骗微微画大饼那又如何呢，就连人情世故都算在规则之内，等足够有实力了在做自己想干的其他事。我觉得我不懂是因为我笨，学习也笨，这方面也笨。我喜欢很多东西，我喜欢日照金山，可是我不会真的把雪山抱到家里去。我也无法，仅仅是站在远处注视感受过同样的时间就已足矣。我认为发现美是一项很重要的能力。生活中不缺少美，而缺少发现美的眼睛，显然我具有这样一双眼睛。所以如果表扬别人是我发自内心的想法，并没有在捧杀，当然我应该经常夸夸你牟大师。这些就是我的看法，也可能不对吧，不过目前是这样。我的想法是好好利用规则吧哈哈哈哈哈。即使是因为不正当办法走上了权力的位置，但如果真的做实事为民造福或许也是好事，做大恶之人行大善之事，从历史的长线来说这样不对，但是对短暂的一生来说这样或许是对的。但是如果心里过不去安安稳稳过一辈子也挺好的。以上举的诸多的历史人物都没有愧疚感，反而活得好好的包括乱世吃婴儿的将军以及受过胯下之辱的韩信和范睢以及鞭尸伍子胥，所以咱都别有愧疚感，充分的利用自己的才智和规则好好生活吧。或许我应该说生活是有意义的，希望在等着大家，愿共勉。像上述说得太过悲观，历史总是由人书写的，未来就由一代一代的年轻人去书写，毛主席厉害就厉害在他真的不断解决问题。不要像我一样负气不前，大踏步往前走吧牟大师，我的意思是以后开公司了务必让我当保安😿。
+                </p>
+            </div>
+            
+            <div class="letter-footer">
+                <p>落款微羞</p>
+                <p>🙈反正知道是我就行了</p>
+            </div>
+        </div>
+        
+        <button class="back-btn" id="back-btn">
+            <i class="fas fa-envelope"></i>
+            返回
+        </button>
+    </div>
+
+    <script>
+        // 樱花粒子效果
+        function createSakura() {
+            const container = document.getElementById('sakura-container');
+            const sakuraCount = window.innerWidth < 600 ? 25 : 50;
+            
+            for (let i = 0; i < sakuraCount; i++) {
+                const sakura = document.createElement('div');
+                sakura.classList.add('sakura');
+                
+                // 随机大小
+                const size = Math.random() * 15 + 5;
+                sakura.style.width = `${size}px`;
+                sakura.style.height = `${size}px`;
+                
+                // 随机位置
+                sakura.style.left = `${Math.random() * 100}vw`;
+                
+                // 随机透明度
+                sakura.style.opacity = Math.random() * 0.5 + 0.3;
+                
+                // 随机动画时长
+                const duration = Math.random() * 10 + 10;
+                sakura.style.animationDuration = `${duration}s`;
+                
+                // 随机延迟开始
+                sakura.style.animationDelay = `${Math.random() * 5}s`;
+                
+                container.appendChild(sakura);
+            }
+        }
+        
+        // 暗色模式切换功能
+        const themeToggle = document.getElementById('themeToggle');
+        const prefersDarkScheme = window.matchMedia('(prefers-color-scheme: dark)');
+        
+        // 检查本地存储或系统偏好
+        function initTheme() {
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme === 'dark' || (!savedTheme && prefersDarkScheme.matches)) {
+                document.body.classList.add('dark-mode');
+                themeToggle.textContent = '☀️';
+            }
+        }
+        initTheme();
+        
+        // 切换模式
+        themeToggle.addEventListener('click', () => {
+            document.body.classList.toggle('dark-mode');
+            const isDark = document.body.classList.contains('dark-mode');
+            themeToggle.textContent = isDark ? '☀️' : '🌙';
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
+        });
+        
+        // 密码验证相关元素
+        const passwordModal = document.getElementById('passwordModal');
+        const passwordBox = document.getElementById('passwordBox');
+        const passwordInput = document.getElementById('passwordInput');
+        const passwordError = document.getElementById('passwordError');
+        const passwordSubmit = document.getElementById('passwordSubmit');
+        const passwordCancel = document.getElementById('passwordCancel');
+        const openEnvelopeBtn = document.getElementById('open-envelope-btn');
+        
+        // 显示密码输入框
+        function showPasswordModal() {
+            passwordModal.classList.add('active');
+            setTimeout(() => {
+                passwordBox.classList.add('active');
+                passwordInput.focus();
+            }, 10);
+        }
+        
+        // 隐藏密码输入框
+        function hidePasswordModal() {
+            passwordBox.classList.remove('active');
+            setTimeout(() => {
+                passwordModal.classList.remove('active');
+                passwordInput.value = '';
+                passwordInput.classList.remove('correct', 'wrong');
+                passwordError.classList.remove('show');
+            }, 300);
+        }
+        
+        // 验证密码
+        function validatePassword() {
+            const password = passwordInput.value;
+            
+            // 清空之前的验证状态
+            passwordInput.classList.remove('correct', 'wrong');
+            passwordError.classList.remove('show');
+            
+            if (password === '021108') {
+                // 密码正确
+                passwordInput.classList.add('correct');
+                
+                // 延迟执行打开信封动画
+                setTimeout(() => {
+                    hidePasswordModal();
+                    openEnvelopeWithAnimation();
+                }, 800);
+            } else {
+                // 密码错误
+                passwordInput.classList.add('wrong');
+                passwordError.classList.add('show');
+                
+                // 清空输入框
+                setTimeout(() => {
+                    passwordInput.value = '';
+                    passwordInput.focus();
+                }, 500);
+            }
+        }
+        
+        // 信封打开时的"庆祝"粒子效果
+        function createCelebrationParticles() {
+            const colors = ['#FF9E6D', '#FFD166', '#98C1D9', '#FF6B6B'];
+            for (let i = 0; i < 30; i++) {
+                const particle = document.createElement('div');
+                particle.style.cssText = `
+                    position: fixed; z-index: 1000; pointer-events: none;
+                    width: 8px; height: 8px; border-radius: 50%;
+                    background: ${colors[Math.floor(Math.random() * colors.length)]};
+                    top: 50%; left: 50%;
+                    opacity: 0;
+                `;
+                document.body.appendChild(particle);
+                
+                // 随机飞散动画
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 2 + Math.random() * 3;
+                const x = Math.cos(angle) * (100 + Math.random() * 150);
+                const y = Math.sin(angle) * (100 + Math.random() * 150);
+                
+                particle.animate([
+                    { transform: 'translate(0,0) scale(1)', opacity: 1 },
+                    { transform: `translate(${x}px, ${y}px) scale(0)`, opacity: 0 }
+                ], {
+                    duration: 1000 + Math.random() * 500,
+                    easing: 'cubic-bezier(0.1, 0.8, 0.2, 1)'
+                }).onfinish = () => particle.remove();
+            }
+        }
+        
+        // 打开信封的动画和页面切换
+        function openEnvelopeWithAnimation() {
+            const envelope = document.getElementById('envelope');
+            const envelopePage = document.getElementById('envelope-page');
+            const letterPage = document.getElementById('letter-page');
+            const instruction = document.getElementById('instruction');
+            
+            // 隐藏按钮
+            openEnvelopeBtn.style.opacity = '0';
+            openEnvelopeBtn.style.visibility = 'hidden';
+            
+            // 隐藏指引文字
+            instruction.style.opacity = '0';
+            
+            // 添加信封打开类，触发打开动画
+            envelope.classList.add('open');
+            
+            // 触发庆祝粒子效果
+            createCelebrationParticles();
+            
+            // 延迟切换页面，让动画完成
+            setTimeout(() => {
+                envelopePage.style.opacity = '0';
+                setTimeout(() => {
+                    envelopePage.style.display = 'none';
+                    letterPage.style.display = 'flex';
+                    // 添加信件页面淡入效果
+                    letterPage.style.opacity = '0';
+                    letterPage.style.transition = 'opacity 0.8s ease';
+                    setTimeout(() => {
+                        letterPage.style.opacity = '1';
+                    }, 50);
+                }, 800);
+            }, 2000);
+        }
+        
+        // 点击打开按钮时显示密码输入框
+        openEnvelopeBtn.addEventListener('click', showPasswordModal);
+        
+        // 密码提交按钮点击事件
+        passwordSubmit.addEventListener('click', validatePassword);
+        
+        // 密码取消按钮点击事件
+        passwordCancel.addEventListener('click', hidePasswordModal);
+        
+        // 按Enter键提交密码
+        passwordInput.addEventListener('keyup', (event) => {
+            if (event.key === 'Enter') {
+                validatePassword();
+            }
+        });
+        
+        // 按ESC键关闭密码框
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && passwordModal.classList.contains('active')) {
+                hidePasswordModal();
+            }
+        });
+        
+        // 点击模态框背景关闭
+        passwordModal.addEventListener('click', (event) => {
+            if (event.target === passwordModal) {
+                hidePasswordModal();
+            }
+        });
+        
+        // 返回信封功能
+        document.getElementById('back-btn').addEventListener('click', function() {
+            const envelope = document.getElementById('envelope');
+            const envelopePage = document.getElementById('envelope-page');
+            const letterPage = document.getElementById('letter-page');
+            const instruction = document.getElementById('instruction');
+            
+            // 移除信封打开类，恢复关闭状态
+            envelope.classList.remove('open');
+            
+            // 显示按钮
+            setTimeout(() => {
+                openEnvelopeBtn.style.opacity = '1';
+                openEnvelopeBtn.style.visibility = 'visible';
+                instruction.style.opacity = '1';
+            }, 500);
+            
+            // 切换页面
+            letterPage.style.opacity = '0';
+            setTimeout(() => {
+                letterPage.style.display = 'none';
+                envelopePage.style.display = 'flex';
+                setTimeout(() => {
+                    envelopePage.style.opacity = '1';
+                }, 50);
+            }, 800);
+        });
+        
+        // 页面加载时创建樱花
+        window.addEventListener('load', createSakura);
+        
+        // 窗口大小改变时重新创建樱花
+        window.addEventListener('resize', function() {
+            const container = document.getElementById('sakura-container');
+            container.innerHTML = '';
+            createSakura();
+        });
+    </script>
+</body>
+</html>
